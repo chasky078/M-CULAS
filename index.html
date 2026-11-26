@@ -18,6 +18,7 @@
     }
 
     * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
 
     body {
       margin: 0;
@@ -132,7 +133,7 @@
       text-align: center;
       font: 600 16px -apple-system, BlinkMacSystemFont, Arial, sans-serif;
       font-variant-numeric: tabular-nums;
-      scroll-margin-block: 75px;
+      scroll-margin-block: 70px;
     }
 
     .cantidad:focus {
@@ -193,8 +194,8 @@
       border-radius: 8px;
       background: #194765;
       color: white;
-      font-weight: 700;
       font-size: 16px;
+      font-weight: 700;
     }
 
     .secundario {
@@ -203,7 +204,17 @@
       border: 1px solid #afbfca;
     }
 
-    #capturar { width: 100%; }
+    #capturar {
+      display: block;
+      width: 100%;
+      margin-bottom: 12px;
+      scroll-margin-bottom: 14px;
+    }
+
+    #capturar:focus-visible {
+      outline: 3px solid #4288b7;
+      outline-offset: 3px;
+    }
 
     #barra {
       position: fixed;
@@ -213,24 +224,40 @@
       bottom: 0;
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 5px max(8px, calc((100% - 960px) / 2));
-      padding-bottom: max(5px, env(safe-area-inset-bottom));
-      border-top: 1px solid #afbfca;
-      background: #f4f8fb;
-      box-shadow: 0 -2px 8px #18344920;
+      gap: 6px;
+      padding: 4px max(8px, calc((100% - 960px) / 2));
+      padding-bottom: max(4px, env(safe-area-inset-bottom));
+      border-top: 1px solid #bacbd6;
+      background: #f7fafc;
+      box-shadow: 0 -2px 8px #18344918;
     }
-
-    #barra[hidden] { display: none; }
 
     #actual {
-      color: #294a61;
+      flex: 1;
+      min-width: 0;
+      color: #3e596b;
       font-size: 13px;
-      font-weight: 650;
+      line-height: 1.2;
     }
 
-    #siguiente { flex: none; }
+    #siguiente {
+      flex: none;
+      min-height: 44px;
+      padding: 4px 8px;
+      border: 0;
+      background: transparent;
+      color: #246281;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    #siguiente:disabled { visibility: hidden; }
+
+    #finalizar {
+      flex: none;
+      min-height: 40px;
+      padding-inline: 16px;
+    }
 
     #aviso {
       color: #8e3029;
@@ -309,9 +336,10 @@
     </button>
   </main>
 
-  <div id="barra" hidden>
+  <div id="barra" role="group" aria-label="Edición de casillas" hidden>
     <span id="actual"></span>
-    <button id="siguiente" class="boton" type="button">Siguiente</button>
+    <button id="siguiente" type="button">Siguiente ›</button>
+    <button id="finalizar" class="boton" type="button">Finalizar</button>
   </div>
 
   <dialog id="vista" aria-label="Captura del parte completo">
@@ -320,7 +348,7 @@
       <button id="descargar" class="boton secundario" type="button">Descargar</button>
       <button id="cerrar" class="boton secundario" type="button">Cerrar</button>
     </div>
-    <p id="ayuda">En el iPhone también puedes mantener pulsada la imagen para guardarla.</p>
+    <p id="ayuda"></p>
     <img id="imagen" alt="Parte completo de barnizado con los tres turnos">
   </dialog>
 
@@ -334,8 +362,11 @@
 
     const id = nombre => document.getElementById(nombre);
     const fecha = id("fecha");
+    const barra = id("barra");
+    const capturar = id("capturar");
     const campos = [];
     const totales = new Map();
+
     const formato = new Intl.NumberFormat("es-ES", {
       maximumFractionDigits: 3
     });
@@ -369,23 +400,20 @@
       ].join("/");
     }
 
-    function numero(texto) {
-      return Number(texto.replace(",", ".")) || 0;
-    }
-
     function sumar(turno, grupo) {
       let gramos = 0;
+
       for (const campo of campos) {
-        if (campo.turno === turno && campo.grupo === grupo) {
-          gramos += Math.round(numero(campo.input.value) * 1000);
-        }
+        if (campo.turno !== turno || campo.grupo !== grupo) continue;
+        const valor = Number(campo.input.value.replace(",", "."));
+        if (Number.isFinite(valor)) gramos += Math.round(valor * 1000);
       }
+
       return gramos / 1000;
     }
 
     function actualizarTotal(turno, grupo) {
-      totales.get(turno + "/" + grupo).value =
-        formato.format(sumar(turno, grupo));
+      totales.get(turno + "/" + grupo).value = formato.format(sumar(turno, grupo));
     }
 
     function guardar(campo) {
@@ -398,50 +426,70 @@
         id("aviso").textContent = "";
       } catch {
         id("aviso").textContent =
-          "El navegador no ha podido guardar el cambio en este dispositivo.";
+          "El navegador no ha podido guardar el cambio. Puedes conservar el parte con la captura.";
       }
     }
 
     function colocarBarra() {
+      if (barra.hidden) return;
+
       const ventana = window.visualViewport;
-      const teclado = ventana
+      const espacio = ventana
         ? Math.max(0, window.innerHeight - ventana.height - ventana.offsetTop)
         : 0;
 
-      id("barra").style.bottom = teclado + "px";
+      barra.style.bottom = espacio + "px";
     }
 
-    function mostrarBarra(indice) {
+    function mostrarEdicion(indice) {
       activo = indice;
       const campo = campos[indice];
 
       id("actual").textContent =
-        "Turno " + campo.turno + " · " + campo.linea + " · " + campo.parte;
+        turnoTexto(campo.turno) + " · " + campo.linea + " · " + campo.parte;
 
-      id("siguiente").textContent =
-        indice === campos.length - 1 ? "Terminar" : "Siguiente";
-
-      id("barra").hidden = false;
+      id("siguiente").disabled = indice === campos.length - 1;
+      barra.hidden = false;
       colocarBarra();
     }
 
-    function ocultarBarra() {
+    function turnoTexto(turno) {
+      return "Turno " + turno;
+    }
+
+    function cerrarEdicion() {
       activo = -1;
-      id("barra").hidden = true;
+      barra.hidden = true;
+    }
+
+    function finalizar() {
+      if (activo >= 0) campos[activo].input.blur();
+      cerrarEdicion();
+
+      // El foco pasa a un botón para cerrar el teclado del iPhone.
+      capturar.focus({ preventScroll: true });
+
+      function mostrarCaptura() {
+        if (document.activeElement === capturar && !id("vista").open) {
+          capturar.scrollIntoView({ block: "end", behavior: "auto" });
+        }
+      }
+
+      requestAnimationFrame(mostrarCaptura);
+      // Safari cambia la altura visible mientras retira el teclado.
+      setTimeout(mostrarCaptura, 350);
     }
 
     function avanzar() {
       if (activo < 0) return;
 
       if (activo === campos.length - 1) {
-        campos[activo].input.blur();
-        ocultarBarra();
-        id("capturar").focus();
+        finalizar();
         return;
       }
 
       const siguiente = campos[activo + 1].input;
-      siguiente.focus();
+      siguiente.focus({ preventScroll: true });
       siguiente.select();
       siguiente.scrollIntoView({ block: "center", inline: "nearest" });
     }
@@ -456,23 +504,14 @@
       input.maxLength = 3;
       input.setAttribute(
         "aria-label",
-        "Turno " + turno + ", " + linea + ", " + parte + ", kilos"
+        turnoTexto(turno) + ", " + linea + ", " + parte + ", kilos"
       );
 
       const indice = campos.length;
       const campo = { input, turno, grupo, linea, parte, anterior: "" };
       campos.push(campo);
 
-      input.addEventListener("focus", () => mostrarBarra(indice));
-
-      input.addEventListener("blur", () => {
-        setTimeout(() => {
-          const foco = document.activeElement;
-          if (!foco?.classList.contains("cantidad") && foco !== id("siguiente")) {
-            ocultarBarra();
-          }
-        }, 0);
-      });
+      input.addEventListener("focus", () => mostrarEdicion(indice));
 
       input.addEventListener("keydown", evento => {
         if (evento.key === "Enter") {
@@ -481,18 +520,16 @@
         }
       });
 
-      // Al pegar, se comprueba la cantidad completa antes de introducirla.
       input.addEventListener("paste", evento => {
-        const portapapeles = evento.clipboardData;
-        if (!portapapeles) return;
+        if (!evento.clipboardData) return;
+        evento.preventDefault();
 
-        const texto = portapapeles.getData("text").trim();
+        const texto = evento.clipboardData.getData("text").trim();
         const inicio = input.selectionStart ?? 0;
         const fin = input.selectionEnd ?? input.value.length;
         const resultado =
           input.value.slice(0, inicio) + texto + input.value.slice(fin);
 
-        evento.preventDefault();
         if (!/^\d{0,3}$/.test(resultado)) {
           id("aviso").textContent = "Introduce una cantidad del 0 al 999.";
           return;
@@ -531,7 +568,6 @@
 
       const salida = crear("output", "0");
       salida.setAttribute("aria-label", "Total " + grupo + " del turno " + turno);
-
       celda.append(crear("strong", "Total " + grupo), salida, crear("small", "kg"));
       totales.set(turno + "/" + grupo, salida);
     }
@@ -604,9 +640,9 @@
     }
 
     function cargarFecha() {
-      ocultarBarra();
+      cerrarEdicion();
       id("aviso").textContent = "";
-      id("capturar").disabled = !fecha.value;
+      capturar.disabled = !fecha.value;
 
       for (const campo of campos) {
         campo.input.disabled = !fecha.value;
@@ -621,7 +657,6 @@
           }
         }
 
-        // Conserva también los valores ya guardados con la versión anterior.
         campo.input.value = valor;
         campo.anterior = valor;
       }
@@ -633,25 +668,24 @@
     }
 
     function valorDe(turno, linea, parte) {
-      const campo = campos.find(c =>
+      return campos.find(c =>
         c.turno === turno && c.linea === linea && c.parte === parte
-      );
-      return campo.input.value;
+      ).input.value;
     }
 
     function dibujarParte() {
       const ancho = 960;
       const alto = 1120;
-      const escala = 2;
       const canvas = crear("canvas");
-      canvas.width = ancho * escala;
-      canvas.height = alto * escala;
+      canvas.width = ancho * 2;
+      canvas.height = alto * 2;
       const ctx = canvas.getContext("2d");
-      ctx.scale(escala, escala);
+      ctx.scale(2, 2);
 
       function caja(x, y, w, h, fondo, borde = true) {
         ctx.fillStyle = fondo;
         ctx.fillRect(x, y, w, h);
+
         if (borde) {
           ctx.strokeStyle = "#b3c4d0";
           ctx.lineWidth = 1;
@@ -756,9 +790,8 @@
     async function capturarParte() {
       if (!fecha.reportValidity()) return;
 
-      const boton = id("capturar");
-      boton.disabled = true;
-      ocultarBarra();
+      cerrarEdicion();
+      capturar.disabled = true;
 
       try {
         const canvas = dibujarParte();
@@ -771,28 +804,30 @@
 
         if (urlImagen) URL.revokeObjectURL(urlImagen);
         urlImagen = URL.createObjectURL(blob);
-        archivoImagen = new File([blob], "Parte-barnizado-" + fecha.value + ".png", {
-          type: "image/png"
-        });
+
+        archivoImagen = new File(
+          [blob],
+          "Parte-barnizado-" + fecha.value + ".png",
+          { type: "image/png" }
+        );
 
         id("imagen").src = urlImagen;
         id("compartir").hidden =
           !(navigator.canShare && navigator.canShare({ files: [archivoImagen] }));
-
         id("ayuda").textContent =
           "En el iPhone también puedes mantener pulsada la imagen para guardarla.";
         id("vista").showModal();
       } catch {
         id("aviso").textContent =
-          "No se ha podido generar la imagen. Pulsa de nuevo «Capturar parte completo».";
+          "No se ha podido generar la imagen. Vuelve a pulsar «Capturar parte completo».";
+        id("aviso").scrollIntoView({ block: "center" });
       } finally {
-        boton.disabled = false;
+        capturar.disabled = false;
       }
     }
 
     id("compartir").addEventListener("click", async () => {
       if (!archivoImagen) return;
-
       try {
         await navigator.share({ files: [archivoImagen] });
       } catch (error) {
@@ -814,11 +849,24 @@
     });
 
     id("cerrar").addEventListener("click", () => id("vista").close());
-    id("capturar").addEventListener("click", capturarParte);
+    capturar.addEventListener("click", capturarParte);
 
-    // Mantiene el teclado abierto al avanzar con el botón.
-    id("siguiente").addEventListener("pointerdown", evento => evento.preventDefault());
+    // Evita que la barra desaparezca entre el toque y la acción del botón.
+    barra.addEventListener("pointerdown", evento => {
+      if (evento.target.closest("button")) evento.preventDefault();
+    });
+
     id("siguiente").addEventListener("click", avanzar);
+    id("finalizar").addEventListener("click", finalizar);
+
+    document.addEventListener("focusout", () => {
+      requestAnimationFrame(() => {
+        const foco = document.activeElement;
+        if (!foco?.classList.contains("cantidad") && !barra.contains(foco)) {
+          cerrarEdicion();
+        }
+      });
+    });
 
     if (window.visualViewport) {
       window.visualViewport.addEventListener("resize", colocarBarra);
@@ -828,7 +876,6 @@
     fecha.value = fechaLocal();
     for (const turno of TURNOS) crearTurno(turno);
     campos[campos.length - 1].input.enterKeyHint = "done";
-
     fecha.addEventListener("change", cargarFecha);
     cargarFecha();
   </script>
