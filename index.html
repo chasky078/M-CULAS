@@ -26,8 +26,8 @@
 
     header {
       padding: 16px max(12px, calc((100% - 960px) / 2));
-      background: #194765;
       color: white;
+      background: #194765;
     }
 
     h1 {
@@ -42,6 +42,9 @@
       padding: 12px;
     }
 
+    button, input { font-family: inherit; }
+    button { cursor: pointer; }
+
     .fecha {
       display: flex;
       align-items: center;
@@ -52,6 +55,7 @@
 
     #fecha {
       min-height: 42px;
+      min-width: 145px;
       padding: 5px 10px;
       border: 1px solid #afbfca;
       border-radius: 7px;
@@ -123,22 +127,18 @@
       -webkit-appearance: none;
       border: 1px solid #a8bac7;
       border-radius: 5px;
-      background: #fff;
+      background: white;
       color: #143f60;
       text-align: center;
       font: 600 16px -apple-system, BlinkMacSystemFont, Arial, sans-serif;
       font-variant-numeric: tabular-nums;
+      scroll-margin-block: 75px;
     }
 
     .cantidad:focus {
       outline: 2px solid #2477ac;
       outline-offset: -2px;
-      background: #f0f8ff;
-    }
-
-    .cantidad[aria-invalid="true"] {
-      border-color: #ad302c;
-      background: #fff1ef;
+      background: #edf7ff;
     }
 
     .campo-lp {
@@ -186,15 +186,93 @@
 
     .ultimo-total { border-bottom: 0; }
 
+    .boton {
+      min-height: 44px;
+      padding: 8px 16px;
+      border: 0;
+      border-radius: 8px;
+      background: #194765;
+      color: white;
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    .secundario {
+      background: white;
+      color: #194765;
+      border: 1px solid #afbfca;
+    }
+
+    #capturar { width: 100%; }
+
+    #barra {
+      position: fixed;
+      z-index: 5;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px max(8px, calc((100% - 960px) / 2));
+      padding-bottom: max(5px, env(safe-area-inset-bottom));
+      border-top: 1px solid #afbfca;
+      background: #f4f8fb;
+      box-shadow: 0 -2px 8px #18344920;
+    }
+
+    #barra[hidden] { display: none; }
+
+    #actual {
+      color: #294a61;
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    #siguiente { flex: none; }
+
     #aviso {
-      margin: 0 0 10px;
-      color: #a02e29;
+      color: #8e3029;
       font-size: 14px;
     }
 
     #aviso:empty { display: none; }
 
-    /* Las seis líneas y el total caben también en vertical. */
+    dialog {
+      width: min(96vw, 740px);
+      max-height: 92vh;
+      max-height: 92dvh;
+      padding: 12px;
+      border: 0;
+      border-radius: 12px;
+      color: #183449;
+    }
+
+    dialog::backdrop { background: #122737ad; }
+
+    .acciones {
+      position: sticky;
+      top: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 4px 0 10px;
+      background: white;
+    }
+
+    #imagen {
+      display: block;
+      width: 100%;
+      height: auto;
+      border: 1px solid #c7d2da;
+    }
+
+    #ayuda {
+      margin: 0 0 10px;
+      font-size: 14px;
+    }
+
     @media (max-width: 600px) {
       main { padding: 9px 4px; }
       header { padding: 13px 9px; }
@@ -225,41 +303,62 @@
 
     <p id="aviso" role="status"></p>
     <div id="turnos"></div>
+
+    <button id="capturar" class="boton" type="button">
+      Capturar parte completo
+    </button>
   </main>
+
+  <div id="barra" hidden>
+    <span id="actual"></span>
+    <button id="siguiente" class="boton" type="button">Siguiente</button>
+  </div>
+
+  <dialog id="vista" aria-label="Captura del parte completo">
+    <div class="acciones">
+      <button id="compartir" class="boton" type="button">Compartir</button>
+      <button id="descargar" class="boton secundario" type="button">Descargar</button>
+      <button id="cerrar" class="boton secundario" type="button">Cerrar</button>
+    </div>
+    <p id="ayuda">En el iPhone también puedes mantener pulsada la imagen para guardarla.</p>
+    <img id="imagen" alt="Parte completo de barnizado con los tres turnos">
+  </dialog>
 
   <script>
     "use strict";
 
-    const turnos = ["M", "N", "O"];
-    const lineasLA = ["LA15", "LA16", "LA17", "LA20", "LA21", "LA25"];
-    const lineasLP = ["LP-02", "LP-03", "LP-04"];
-    const partes = ["Cabeza", "Cola"];
+    const TURNOS = ["M", "N", "O"];
+    const LA = ["LA15", "LA16", "LA17", "LA20", "LA21", "LA25"];
+    const LP = ["LP-02", "LP-03", "LP-04"];
+    const PARTES = ["Cabeza", "Cola"];
 
-    const fecha = document.getElementById("fecha");
-    const aviso = document.getElementById("aviso");
-    const contenedor = document.getElementById("turnos");
-
+    const id = nombre => document.getElementById(nombre);
+    const fecha = id("fecha");
     const campos = [];
-    const salidas = new Map();
-
+    const totales = new Map();
     const formato = new Intl.NumberFormat("es-ES", {
       maximumFractionDigits: 3
     });
 
-    function crear(tag, texto) {
-      const nodo = document.createElement(tag);
+    let activo = -1;
+    let archivoImagen = null;
+    let urlImagen = "";
+
+    function crear(tipo, texto) {
+      const nodo = document.createElement(tipo);
       if (texto !== undefined) nodo.textContent = texto;
       return nodo;
     }
 
-    function fechaDeHoy() {
+    function fechaLocal() {
       const hoy = new Date();
-      const mes = String(hoy.getMonth() + 1).padStart(2, "0");
-      const dia = String(hoy.getDate()).padStart(2, "0");
-      return hoy.getFullYear() + "-" + mes + "-" + dia;
+      return [
+        hoy.getFullYear(),
+        String(hoy.getMonth() + 1).padStart(2, "0"),
+        String(hoy.getDate()).padStart(2, "0")
+      ].join("-");
     }
 
-    // Mantiene las claves de la versión anterior de la app.
     function clave(campo) {
       return [
         "parte-barnizado-diario-v1",
@@ -270,94 +369,171 @@
       ].join("/");
     }
 
-    function pesoEnGramos(valor) {
-      if (valor === "") return 0;
-      if (!/^\d{1,8}([,.]\d{0,3})?$/.test(valor)) return null;
-
-      const [kg, decimales = ""] = valor.replace(",", ".").split(".");
-      return Number(kg) * 1000 + Number(decimales.padEnd(3, "0"));
+    function numero(texto) {
+      return Number(texto.replace(",", ".")) || 0;
     }
 
-    function recalcular(turno, grupo) {
-      let suma = 0;
-      let valido = true;
-
+    function sumar(turno, grupo) {
+      let gramos = 0;
       for (const campo of campos) {
-        if (campo.turno !== turno || campo.grupo !== grupo) continue;
+        if (campo.turno === turno && campo.grupo === grupo) {
+          gramos += Math.round(numero(campo.input.value) * 1000);
+        }
+      }
+      return gramos / 1000;
+    }
 
-        const gramos = pesoEnGramos(campo.input.value);
-        campo.input.setAttribute("aria-invalid", String(gramos === null));
+    function actualizarTotal(turno, grupo) {
+      totales.get(turno + "/" + grupo).value =
+        formato.format(sumar(turno, grupo));
+    }
 
-        if (gramos === null) valido = false;
-        else suma += gramos;
+    function guardar(campo) {
+      try {
+        if (campo.input.value === "") {
+          localStorage.removeItem(clave(campo));
+        } else {
+          localStorage.setItem(clave(campo), campo.input.value);
+        }
+        id("aviso").textContent = "";
+      } catch {
+        id("aviso").textContent =
+          "El navegador no ha podido guardar el cambio en este dispositivo.";
+      }
+    }
+
+    function colocarBarra() {
+      const ventana = window.visualViewport;
+      const teclado = ventana
+        ? Math.max(0, window.innerHeight - ventana.height - ventana.offsetTop)
+        : 0;
+
+      id("barra").style.bottom = teclado + "px";
+    }
+
+    function mostrarBarra(indice) {
+      activo = indice;
+      const campo = campos[indice];
+
+      id("actual").textContent =
+        "Turno " + campo.turno + " · " + campo.linea + " · " + campo.parte;
+
+      id("siguiente").textContent =
+        indice === campos.length - 1 ? "Terminar" : "Siguiente";
+
+      id("barra").hidden = false;
+      colocarBarra();
+    }
+
+    function ocultarBarra() {
+      activo = -1;
+      id("barra").hidden = true;
+    }
+
+    function avanzar() {
+      if (activo < 0) return;
+
+      if (activo === campos.length - 1) {
+        campos[activo].input.blur();
+        ocultarBarra();
+        id("capturar").focus();
+        return;
       }
 
-      const salida = salidas.get(turno + "/" + grupo);
-      salida.value = valido ? formato.format(suma / 1000) : "Revisar";
+      const siguiente = campos[activo + 1].input;
+      siguiente.focus();
+      siguiente.select();
+      siguiente.scrollIntoView({ block: "center", inline: "nearest" });
     }
 
     function nuevaCantidad(turno, grupo, linea, parte) {
       const input = crear("input");
       input.className = "cantidad";
       input.type = "text";
-      input.inputMode = "decimal";
+      input.inputMode = "numeric";
+      input.enterKeyHint = "next";
       input.autocomplete = "off";
-      input.maxLength = 12;
+      input.maxLength = 3;
       input.setAttribute(
         "aria-label",
         "Turno " + turno + ", " + linea + ", " + parte + ", kilos"
       );
 
-      const campo = { input, turno, grupo, linea, parte };
+      const indice = campos.length;
+      const campo = { input, turno, grupo, linea, parte, anterior: "" };
       campos.push(campo);
 
-      input.addEventListener("input", () => {
-        recalcular(turno, grupo);
+      input.addEventListener("focus", () => mostrarBarra(indice));
 
-        if (pesoEnGramos(input.value) === null) {
-          aviso.textContent =
-            "Revisa la casilla marcada. Puedes usar hasta tres decimales.";
+      input.addEventListener("blur", () => {
+        setTimeout(() => {
+          const foco = document.activeElement;
+          if (!foco?.classList.contains("cantidad") && foco !== id("siguiente")) {
+            ocultarBarra();
+          }
+        }, 0);
+      });
+
+      input.addEventListener("keydown", evento => {
+        if (evento.key === "Enter") {
+          evento.preventDefault();
+          avanzar();
+        }
+      });
+
+      // Al pegar, se comprueba la cantidad completa antes de introducirla.
+      input.addEventListener("paste", evento => {
+        const portapapeles = evento.clipboardData;
+        if (!portapapeles) return;
+
+        const texto = portapapeles.getData("text").trim();
+        const inicio = input.selectionStart ?? 0;
+        const fin = input.selectionEnd ?? input.value.length;
+        const resultado =
+          input.value.slice(0, inicio) + texto + input.value.slice(fin);
+
+        evento.preventDefault();
+        if (!/^\d{0,3}$/.test(resultado)) {
+          id("aviso").textContent = "Introduce una cantidad del 0 al 999.";
           return;
         }
 
-        try {
-          if (input.value === "") {
-            localStorage.removeItem(clave(campo));
-          } else {
-            localStorage.setItem(clave(campo), input.value);
-          }
+        input.setRangeText(texto, inicio, fin, "end");
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
 
-          aviso.textContent = document.querySelector('[aria-invalid="true"]')
-            ? "Queda una casilla por revisar."
-            : "";
-        } catch {
-          aviso.textContent =
-            "El navegador no ha podido guardar el cambio en este dispositivo.";
+      input.addEventListener("input", () => {
+        if (!/^\d{0,3}$/.test(input.value)) {
+          input.value = campo.anterior;
+          id("aviso").textContent = "Introduce una cantidad del 0 al 999.";
+          return;
         }
+
+        campo.anterior = input.value;
+        actualizarTotal(turno, grupo);
+        guardar(campo);
       });
 
       return input;
     }
 
-    function ponerEtiqueta(fila, texto) {
+    function etiquetaFila(fila, texto) {
       const th = crear("th", texto);
       th.scope = "row";
       fila.append(th);
     }
 
-    function ponerTotal(fila, turno, grupo, numeroDeFilas) {
+    function ponerTotal(fila, turno, grupo, filas) {
       const celda = fila.insertCell();
-      celda.rowSpan = numeroDeFilas;
+      celda.rowSpan = filas;
       celda.className = "casilla-total";
-
       if (grupo === "Lito") celda.classList.add("ultimo-total");
 
-      const titulo = crear("strong", "Total " + grupo);
       const salida = crear("output", "0");
       salida.setAttribute("aria-label", "Total " + grupo + " del turno " + turno);
 
-      celda.append(titulo, salida, crear("small", "kg"));
-      salidas.set(turno + "/" + grupo, salida);
+      celda.append(crear("strong", "Total " + grupo), salida, crear("small", "kg"));
+      totales.set(turno + "/" + grupo, salida);
     }
 
     function crearTurno(turno) {
@@ -376,9 +552,7 @@
       primera.className = "etiqueta";
       columnas.append(primera);
 
-      for (let i = 0; i < lineasLA.length; i++) {
-        columnas.append(crear("col"));
-      }
+      for (const linea of LA) columnas.append(crear("col"));
 
       const ultima = crear("col");
       ultima.className = "totales";
@@ -386,7 +560,7 @@
       tabla.append(columnas);
 
       const cabecera = tabla.createTHead().insertRow();
-      for (const texto of ["", ...lineasLA, ""]) {
+      for (const texto of ["", ...LA, ""]) {
         const th = crear("th", texto);
         th.scope = "col";
         cabecera.append(th);
@@ -394,24 +568,22 @@
 
       const cuerpo = tabla.createTBody();
 
-      // Total Bzdo ocupa únicamente las dos filas de las líneas LA.
-      for (const parte of partes) {
+      for (const parte of PARTES) {
         const fila = cuerpo.insertRow();
-        ponerEtiqueta(fila, parte);
+        etiquetaFila(fila, parte);
 
-        for (const linea of lineasLA) {
+        for (const linea of LA) {
           fila.insertCell().append(nuevaCantidad(turno, "Bzdo", linea, parte));
         }
 
         if (parte === "Cabeza") ponerTotal(fila, turno, "Bzdo", 2);
       }
 
-      // Las LP continúan en la misma tabla. Total Lito abarca sus tres filas.
-      for (const linea of lineasLP) {
+      for (const linea of LP) {
         const fila = cuerpo.insertRow();
-        ponerEtiqueta(fila, linea);
+        etiquetaFila(fila, linea);
 
-        for (const parte of partes) {
+        for (const parte of PARTES) {
           const celda = fila.insertCell();
           celda.colSpan = 3;
 
@@ -428,34 +600,234 @@
       }
 
       seccion.append(tabla);
-      contenedor.append(seccion);
+      id("turnos").append(seccion);
     }
 
     function cargarFecha() {
-      aviso.textContent = "";
+      ocultarBarra();
+      id("aviso").textContent = "";
+      id("capturar").disabled = !fecha.value;
 
       for (const campo of campos) {
         campo.input.disabled = !fecha.value;
-        campo.input.value = "";
+        let valor = "";
 
-        if (!fecha.value) continue;
-
-        try {
-          campo.input.value = localStorage.getItem(clave(campo)) || "";
-        } catch {
-          aviso.textContent =
-            "El navegador no permite recuperar las cantidades guardadas.";
+        if (fecha.value) {
+          try {
+            valor = localStorage.getItem(clave(campo)) || "";
+          } catch {
+            id("aviso").textContent =
+              "El navegador no permite recuperar las cantidades guardadas.";
+          }
         }
+
+        // Conserva también los valores ya guardados con la versión anterior.
+        campo.input.value = valor;
+        campo.anterior = valor;
       }
 
-      for (const turno of turnos) {
-        recalcular(turno, "Bzdo");
-        recalcular(turno, "Lito");
+      for (const turno of TURNOS) {
+        actualizarTotal(turno, "Bzdo");
+        actualizarTotal(turno, "Lito");
       }
     }
 
-    fecha.value = fechaDeHoy();
-    for (const turno of turnos) crearTurno(turno);
+    function valorDe(turno, linea, parte) {
+      const campo = campos.find(c =>
+        c.turno === turno && c.linea === linea && c.parte === parte
+      );
+      return campo.input.value;
+    }
+
+    function dibujarParte() {
+      const ancho = 960;
+      const alto = 1120;
+      const escala = 2;
+      const canvas = crear("canvas");
+      canvas.width = ancho * escala;
+      canvas.height = alto * escala;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(escala, escala);
+
+      function caja(x, y, w, h, fondo, borde = true) {
+        ctx.fillStyle = fondo;
+        ctx.fillRect(x, y, w, h);
+        if (borde) {
+          ctx.strokeStyle = "#b3c4d0";
+          ctx.lineWidth = 1;
+          ctx.strokeRect(x, y, w, h);
+        }
+      }
+
+      function texto(valor, x, y, tamano, opciones = {}) {
+        ctx.fillStyle = opciones.color || "#183449";
+        ctx.textAlign = opciones.alinear || "center";
+        ctx.textBaseline = "middle";
+        ctx.font =
+          (opciones.negrita ? "bold " : "") + tamano + "px Arial, sans-serif";
+        ctx.fillText(String(valor), x, y);
+      }
+
+      caja(0, 0, ancho, alto, "#ffffff", false);
+      caja(0, 0, ancho, 62, "#194765", false);
+      texto("PESO SUBPRODUCTO BARNIZADO DIARIO", 24, 32, 26, {
+        color: "white", alinear: "left", negrita: true
+      });
+
+      const [anio, mes, dia] = fecha.value.split("-");
+      texto("Fecha: " + dia + "/" + mes + "/" + anio, 24, 88, 21, {
+        alinear: "left", negrita: true
+      });
+
+      const x0 = 24;
+      const etiqueta = 96;
+      const columna = 112;
+      const lado = 144;
+      const fila = 45;
+      const datosX = x0 + etiqueta;
+      const totalX = datosX + 6 * columna;
+      const anchoTabla = etiqueta + 6 * columna + lado;
+
+      function dibujarTotal(turno, grupo, y, filas) {
+        const h = fila * filas;
+        caja(totalX, y, lado, h, "#f2f7fa");
+        texto("Total " + grupo, totalX + lado / 2, y + h / 2 - 14, 17, {
+          negrita: true
+        });
+        texto(
+          formato.format(sumar(turno, grupo)) + " kg",
+          totalX + lado / 2, y + h / 2 + 14, 21, { negrita: true }
+        );
+      }
+
+      TURNOS.forEach((turno, indice) => {
+        const y = 112 + indice * 332;
+        caja(x0, y, anchoTabla, 35, "#194765", false);
+        texto("TURNO " + turno, x0 + 12, y + 18, 18, {
+          color: "white", alinear: "left", negrita: true
+        });
+
+        const cabY = y + 35;
+        caja(x0, cabY, anchoTabla, 32, "#e6eef3");
+        LA.forEach((linea, i) => {
+          texto(linea, datosX + (i + 0.5) * columna, cabY + 16, 16, {
+            negrita: true
+          });
+        });
+
+        const laY = cabY + 32;
+        PARTES.forEach((parte, j) => {
+          const ry = laY + j * fila;
+          caja(x0, ry, etiqueta, fila, "#f3f7f9");
+          texto(parte, x0 + 8, ry + fila / 2, 17, { alinear: "left" });
+
+          LA.forEach((linea, i) => {
+            const x = datosX + i * columna;
+            caja(x, ry, columna, fila, "white");
+            texto(valorDe(turno, linea, parte), x + columna / 2,
+                  ry + fila / 2, 22, { negrita: true });
+          });
+        });
+        dibujarTotal(turno, "Bzdo", laY, 2);
+
+        const lpY = laY + 2 * fila;
+        LP.forEach((linea, j) => {
+          const ry = lpY + j * fila;
+          caja(x0, ry, etiqueta, fila, "#f3f7f9");
+          texto(linea, x0 + 8, ry + fila / 2, 17, { alinear: "left" });
+
+          PARTES.forEach((parte, i) => {
+            const w = columna * 3;
+            const x = datosX + i * w;
+            caja(x, ry, w, fila, "white");
+            texto(parte + ":", x + 10, ry + fila / 2, 16, {
+              alinear: "left"
+            });
+            texto(valorDe(turno, linea, parte), x + w * 0.60,
+                  ry + fila / 2, 22, { negrita: true });
+          });
+        });
+        dibujarTotal(turno, "Lito", lpY, 3);
+      });
+
+      return canvas;
+    }
+
+    async function capturarParte() {
+      if (!fecha.reportValidity()) return;
+
+      const boton = id("capturar");
+      boton.disabled = true;
+      ocultarBarra();
+
+      try {
+        const canvas = dibujarParte();
+        const blob = await new Promise((resolver, rechazar) => {
+          canvas.toBlob(resultado => {
+            if (resultado) resolver(resultado);
+            else rechazar(new Error("Imagen vacía"));
+          }, "image/png");
+        });
+
+        if (urlImagen) URL.revokeObjectURL(urlImagen);
+        urlImagen = URL.createObjectURL(blob);
+        archivoImagen = new File([blob], "Parte-barnizado-" + fecha.value + ".png", {
+          type: "image/png"
+        });
+
+        id("imagen").src = urlImagen;
+        id("compartir").hidden =
+          !(navigator.canShare && navigator.canShare({ files: [archivoImagen] }));
+
+        id("ayuda").textContent =
+          "En el iPhone también puedes mantener pulsada la imagen para guardarla.";
+        id("vista").showModal();
+      } catch {
+        id("aviso").textContent =
+          "No se ha podido generar la imagen. Pulsa de nuevo «Capturar parte completo».";
+      } finally {
+        boton.disabled = false;
+      }
+    }
+
+    id("compartir").addEventListener("click", async () => {
+      if (!archivoImagen) return;
+
+      try {
+        await navigator.share({ files: [archivoImagen] });
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          id("ayuda").textContent =
+            "Puedes descargar la imagen o mantenerla pulsada para guardarla.";
+        }
+      }
+    });
+
+    id("descargar").addEventListener("click", () => {
+      if (!archivoImagen) return;
+      const enlace = crear("a");
+      enlace.href = urlImagen;
+      enlace.download = archivoImagen.name;
+      document.body.append(enlace);
+      enlace.click();
+      enlace.remove();
+    });
+
+    id("cerrar").addEventListener("click", () => id("vista").close());
+    id("capturar").addEventListener("click", capturarParte);
+
+    // Mantiene el teclado abierto al avanzar con el botón.
+    id("siguiente").addEventListener("pointerdown", evento => evento.preventDefault());
+    id("siguiente").addEventListener("click", avanzar);
+
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", colocarBarra);
+      window.visualViewport.addEventListener("scroll", colocarBarra);
+    }
+
+    fecha.value = fechaLocal();
+    for (const turno of TURNOS) crearTurno(turno);
+    campos[campos.length - 1].input.enterKeyHint = "done";
 
     fecha.addEventListener("change", cargarFecha);
     cargarFecha();
