@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport"
         content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#173d60">
+  <meta name="theme-color" content="#194765">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Parte Bzdo">
   <title>Parte de barnizado</title>
@@ -12,57 +12,51 @@
   <style>
     :root {
       color-scheme: light;
-      --azul: #173d60;
-      --texto: #18344b;
-      --borde: #c3d1dd;
-      --fondo: #eef3f7;
-      --bzdo: #195a88;
-      --lito: #17675d;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      color: #183449;
+      background: #eef2f5;
     }
 
     * { box-sizing: border-box; }
 
     body {
       margin: 0;
-      background: var(--fondo);
-      color: var(--texto);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      padding-bottom: env(safe-area-inset-bottom);
     }
 
     header {
-      padding: 18px max(14px, calc((100% - 980px) / 2));
-      background: var(--azul);
+      padding: 16px max(12px, calc((100% - 960px) / 2));
+      background: #194765;
       color: white;
     }
 
     h1 {
       margin: 0;
-      font-size: clamp(19px, 4vw, 27px);
+      font-size: clamp(18px, 4vw, 26px);
       line-height: 1.2;
     }
 
     main {
-      width: min(100%, 1008px);
+      max-width: 984px;
       margin: auto;
-      padding: 12px 12px max(24px, env(safe-area-inset-bottom));
+      padding: 12px;
     }
 
     .fecha {
       display: flex;
       align-items: center;
-      gap: 12px;
-      margin-bottom: 12px;
+      gap: 10px;
+      margin-bottom: 14px;
       font-weight: 700;
     }
 
     #fecha {
-      min-height: 44px;
-      min-width: 145px;
+      min-height: 42px;
       padding: 5px 10px;
-      border: 1px solid var(--borde);
-      border-radius: 8px;
+      border: 1px solid #afbfca;
+      border-radius: 7px;
       background: white;
-      color: var(--texto);
+      color: #183449;
       font: inherit;
       font-size: 16px;
     }
@@ -70,155 +64,150 @@
     .turno {
       margin-bottom: 16px;
       overflow: hidden;
-      border: 1px solid var(--borde);
-      border-radius: 12px;
+      border: 1px solid #afbfca;
+      border-radius: 10px;
       background: white;
     }
 
     .turno h2 {
       margin: 0;
-      padding: 9px 12px;
-      background: var(--azul);
+      padding: 8px 10px;
+      background: #194765;
       color: white;
       font-size: 16px;
     }
 
-    .contenido {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) clamp(78px, 17vw, 132px);
-      gap: 10px;
-      padding: 10px;
-      align-items: start;
-    }
-
-    .lineas { min-width: 0; }
-
-    .deslizable {
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-      padding-bottom: 3px;
-    }
-
     table {
       width: 100%;
+      border-collapse: separate;
       border-spacing: 0;
       table-layout: fixed;
     }
 
-    caption {
-      text-align: left;
-      padding: 2px 0 5px;
-      font-weight: 700;
-      font-size: 14px;
-    }
-
-    .la { min-width: 488px; }
-    .la col:first-child { width: 66px; }
-    .lp { margin-top: 10px; }
-    .lp col:first-child { width: 66px; }
+    col.etiqueta { width: 74px; }
+    col.totales { width: 106px; }
 
     th, td {
-      padding: 3px;
+      padding: 4px;
       text-align: center;
+      border-right: 1px solid #d4dfe6;
+      border-bottom: 1px solid #d4dfe6;
     }
 
+    tr > :last-child { border-right: 0; }
+
     thead th {
+      height: 30px;
+      background: #e6eef3;
+      color: #294a61;
       font-size: 14px;
-      font-weight: 700;
-      color: #43596b;
     }
 
     tbody th {
+      padding-left: 8px;
+      background: #f3f7f9;
       text-align: left;
+      white-space: nowrap;
       font-size: 14px;
     }
 
-    .la th:first-child {
-      position: sticky;
-      left: 0;
-      z-index: 1;
-      background: white;
-    }
+    tbody tr:last-child > * { border-bottom: 0; }
 
     .cantidad {
       display: block;
       width: 100%;
-      height: 44px;
       min-width: 0;
-      padding: 2px;
+      height: 42px;
+      padding: 0 2px;
       appearance: none;
       -webkit-appearance: none;
-      border: 1px solid #aebfce;
-      border-radius: 6px;
-      background: #f7fafc;
-      color: var(--azul);
+      border: 1px solid #a8bac7;
+      border-radius: 5px;
+      background: #fff;
+      color: #143f60;
       text-align: center;
       font: 600 16px -apple-system, BlinkMacSystemFont, Arial, sans-serif;
       font-variant-numeric: tabular-nums;
     }
 
     .cantidad:focus {
-      outline: 2px solid #2279b7;
+      outline: 2px solid #2477ac;
       outline-offset: -2px;
-      background: #fff;
+      background: #f0f8ff;
     }
 
     .cantidad[aria-invalid="true"] {
-      border: 2px solid #b23c32;
-      background: #fff4f2;
+      border-color: #ad302c;
+      background: #fff1ef;
     }
 
-    .totales {
-      display: grid;
-      align-content: start;
-      gap: 8px;
+    .campo-lp {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      text-align: left;
     }
 
-    .total {
-      overflow: hidden;
-      border: 1px solid var(--borde);
-      border-radius: 8px;
-      text-align: center;
+    .campo-lp span {
+      flex: none;
+      color: #36566b;
+      font-size: 14px;
     }
 
-    .total span {
+    .casilla-total {
+      vertical-align: middle;
+      background: #f2f7fa;
+    }
+
+    .casilla-total strong,
+    .casilla-total output {
       display: block;
-      padding: 7px 2px;
-      background: var(--bzdo);
-      color: white;
-      font-size: 13px;
-      font-weight: 700;
     }
 
-    .total.lito span { background: var(--lito); }
+    .casilla-total strong {
+      color: #234e6a;
+      font-size: 14px;
+      white-space: nowrap;
+    }
 
-    .total output {
-      display: block;
-      padding: 9px 2px 2px;
-      overflow-wrap: anywhere;
-      font-size: clamp(17px, 3vw, 24px);
+    .casilla-total output {
+      margin-top: 5px;
+      color: #123c58;
+      font-size: clamp(17px, 2.5vw, 24px);
       font-weight: 750;
       font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
     }
 
-    .total small {
-      display: block;
-      padding-bottom: 7px;
-      color: #4d6170;
+    .casilla-total small {
+      color: #486171;
+      font-size: 12px;
     }
+
+    .ultimo-total { border-bottom: 0; }
 
     #aviso {
       margin: 0 0 10px;
-      color: #9b3128;
+      color: #a02e29;
       font-size: 14px;
     }
 
     #aviso:empty { display: none; }
 
-    @media (max-width: 540px) {
-      main { padding-inline: 6px; }
-      .contenido { padding: 7px 5px; gap: 5px; }
-      .lp col:first-child { width: 52px; }
+    /* Las seis líneas y el total caben también en vertical. */
+    @media (max-width: 600px) {
+      main { padding: 9px 4px; }
+      header { padding: 13px 9px; }
+      .fecha { padding-left: 4px; }
+      col.etiqueta { width: 53px; }
+      col.totales { width: 65px; }
+      th, td { padding: 3px 1px; }
+      thead th { font-size: 12px; }
+      tbody th { padding-left: 3px; font-size: 12px; }
+      .casilla-total strong { font-size: 12px; }
+      .cantidad { padding: 0; }
+      .campo-lp { gap: 3px; padding: 0 2px; }
+      .campo-lp span { font-size: 12px; }
     }
   </style>
 </head>
@@ -241,6 +230,7 @@
   <script>
     "use strict";
 
+    const turnos = ["M", "N", "O"];
     const lineasLA = ["LA15", "LA16", "LA17", "LA20", "LA21", "LA25"];
     const lineasLP = ["LP-02", "LP-03", "LP-04"];
     const partes = ["Cabeza", "Cola"];
@@ -248,94 +238,66 @@
     const fecha = document.getElementById("fecha");
     const aviso = document.getElementById("aviso");
     const contenedor = document.getElementById("turnos");
-    const casillas = [];
-    const totales = new Map();
+
+    const campos = [];
+    const salidas = new Map();
 
     const formato = new Intl.NumberFormat("es-ES", {
       maximumFractionDigits: 3
     });
 
-    function fechaLocal() {
+    function crear(tag, texto) {
+      const nodo = document.createElement(tag);
+      if (texto !== undefined) nodo.textContent = texto;
+      return nodo;
+    }
+
+    function fechaDeHoy() {
       const hoy = new Date();
       const mes = String(hoy.getMonth() + 1).padStart(2, "0");
       const dia = String(hoy.getDate()).padStart(2, "0");
       return hoy.getFullYear() + "-" + mes + "-" + dia;
     }
 
-    function elemento(tipo, texto) {
-      const nodo = document.createElement(tipo);
-      if (texto !== undefined) nodo.textContent = texto;
-      return nodo;
-    }
-
-    function crearTabla(clase, titulo, cabeceras) {
-      const tabla = elemento("table");
-      tabla.className = clase;
-      tabla.createCaption().textContent = titulo;
-
-      const columnas = elemento("colgroup");
-      for (const nombre of cabeceras) {
-        columnas.append(elemento("col"));
-      }
-      tabla.append(columnas);
-
-      const fila = tabla.createTHead().insertRow();
-      for (const nombre of cabeceras) {
-        const th = elemento("th", nombre);
-        th.scope = "col";
-        fila.append(th);
-      }
-      tabla.createTBody();
-      return tabla;
-    }
-
-    function crearFila(tabla, titulo) {
-      const fila = tabla.tBodies[0].insertRow();
-      const th = elemento("th", titulo);
-      th.scope = "row";
-      fila.append(th);
-      return fila;
-    }
-
-    function clave(casilla) {
+    // Mantiene las claves de la versión anterior de la app.
+    function clave(campo) {
       return [
         "parte-barnizado-diario-v1",
         fecha.value,
-        casilla.turno,
-        casilla.linea,
-        casilla.parte
+        campo.turno,
+        campo.linea,
+        campo.parte
       ].join("/");
     }
 
-    // Se suma en gramos para mantener exactos los decimales de los kilos.
-    function gramos(texto) {
-      if (texto === "") return 0;
-      if (!/^\d{1,8}([,.]\d{0,3})?$/.test(texto)) return null;
+    function pesoEnGramos(valor) {
+      if (valor === "") return 0;
+      if (!/^\d{1,8}([,.]\d{0,3})?$/.test(valor)) return null;
 
-      const [entero, decimal = ""] = texto.replace(",", ".").split(".");
-      return Number(entero) * 1000 + Number(decimal.padEnd(3, "0"));
+      const [kg, decimales = ""] = valor.replace(",", ".").split(".");
+      return Number(kg) * 1000 + Number(decimales.padEnd(3, "0"));
     }
 
-    function actualizarTotal(turno, seccion) {
+    function recalcular(turno, grupo) {
       let suma = 0;
       let valido = true;
 
-      for (const c of casillas) {
-        if (c.turno !== turno || c.seccion !== seccion) continue;
+      for (const campo of campos) {
+        if (campo.turno !== turno || campo.grupo !== grupo) continue;
 
-        const peso = gramos(c.input.value);
-        c.input.setAttribute("aria-invalid", String(peso === null));
+        const gramos = pesoEnGramos(campo.input.value);
+        campo.input.setAttribute("aria-invalid", String(gramos === null));
 
-        if (peso === null) valido = false;
-        else suma += peso;
+        if (gramos === null) valido = false;
+        else suma += gramos;
       }
 
-      const salida = totales.get(turno + "/" + seccion);
+      const salida = salidas.get(turno + "/" + grupo);
       salida.value = valido ? formato.format(suma / 1000) : "Revisar";
     }
 
-    function crearCasilla(fila, turno, seccion, linea, parte) {
-      const input = elemento("input");
+    function nuevaCantidad(turno, grupo, linea, parte) {
+      const input = crear("input");
       input.className = "cantidad";
       input.type = "text";
       input.inputMode = "decimal";
@@ -346,111 +308,154 @@
         "Turno " + turno + ", " + linea + ", " + parte + ", kilos"
       );
 
-      const casilla = { input, turno, seccion, linea, parte };
-      casillas.push(casilla);
-      fila.insertCell().append(input);
+      const campo = { input, turno, grupo, linea, parte };
+      campos.push(campo);
 
       input.addEventListener("input", () => {
-        actualizarTotal(turno, seccion);
+        recalcular(turno, grupo);
 
-        if (gramos(input.value) === null) {
-          aviso.textContent = "Revisa la cantidad marcada. Puedes usar coma y hasta tres decimales.";
+        if (pesoEnGramos(input.value) === null) {
+          aviso.textContent =
+            "Revisa la casilla marcada. Puedes usar hasta tres decimales.";
           return;
         }
 
         try {
-          if (input.value === "") localStorage.removeItem(clave(casilla));
-          else localStorage.setItem(clave(casilla), input.value);
+          if (input.value === "") {
+            localStorage.removeItem(clave(campo));
+          } else {
+            localStorage.setItem(clave(campo), input.value);
+          }
 
           aviso.textContent = document.querySelector('[aria-invalid="true"]')
-            ? "Queda una cantidad por revisar."
+            ? "Queda una casilla por revisar."
             : "";
         } catch {
-          aviso.textContent = "El navegador no ha podido guardar el cambio en este dispositivo.";
+          aviso.textContent =
+            "El navegador no ha podido guardar el cambio en este dispositivo.";
         }
       });
+
+      return input;
     }
 
-    function crearTotal(turno, seccion) {
-      const caja = elemento("div");
-      caja.className = "total " + seccion.toLowerCase();
+    function ponerEtiqueta(fila, texto) {
+      const th = crear("th", texto);
+      th.scope = "row";
+      fila.append(th);
+    }
 
-      const titulo = elemento("span", "Total " + seccion);
-      const salida = elemento("output", "0");
-      salida.setAttribute("aria-label", "Total " + seccion + " del turno " + turno);
-      caja.append(titulo, salida, elemento("small", "kg"));
+    function ponerTotal(fila, turno, grupo, numeroDeFilas) {
+      const celda = fila.insertCell();
+      celda.rowSpan = numeroDeFilas;
+      celda.className = "casilla-total";
 
-      totales.set(turno + "/" + seccion, salida);
-      return caja;
+      if (grupo === "Lito") celda.classList.add("ultimo-total");
+
+      const titulo = crear("strong", "Total " + grupo);
+      const salida = crear("output", "0");
+      salida.setAttribute("aria-label", "Total " + grupo + " del turno " + turno);
+
+      celda.append(titulo, salida, crear("small", "kg"));
+      salidas.set(turno + "/" + grupo, salida);
     }
 
     function crearTurno(turno) {
-      const bloque = elemento("section");
-      bloque.className = "turno";
-      bloque.append(elemento("h2", "TURNO " + turno));
+      const seccion = crear("section");
+      seccion.className = "turno";
 
-      const contenido = elemento("div");
-      contenido.className = "contenido";
+      const titulo = crear("h2", "TURNO " + turno);
+      titulo.id = "turno-" + turno;
+      seccion.append(titulo);
 
-      const lineas = elemento("div");
-      lineas.className = "lineas";
+      const tabla = crear("table");
+      tabla.setAttribute("aria-labelledby", titulo.id);
 
-      const desplazamiento = elemento("div");
-      desplazamiento.className = "deslizable";
+      const columnas = crear("colgroup");
+      const primera = crear("col");
+      primera.className = "etiqueta";
+      columnas.append(primera);
 
-      const tablaLA = crearTabla("la", "Barnizado", ["", ...lineasLA]);
+      for (let i = 0; i < lineasLA.length; i++) {
+        columnas.append(crear("col"));
+      }
 
+      const ultima = crear("col");
+      ultima.className = "totales";
+      columnas.append(ultima);
+      tabla.append(columnas);
+
+      const cabecera = tabla.createTHead().insertRow();
+      for (const texto of ["", ...lineasLA, ""]) {
+        const th = crear("th", texto);
+        th.scope = "col";
+        cabecera.append(th);
+      }
+
+      const cuerpo = tabla.createTBody();
+
+      // Total Bzdo ocupa únicamente las dos filas de las líneas LA.
       for (const parte of partes) {
-        const fila = crearFila(tablaLA, parte);
+        const fila = cuerpo.insertRow();
+        ponerEtiqueta(fila, parte);
+
         for (const linea of lineasLA) {
-          crearCasilla(fila, turno, "Bzdo", linea, parte);
+          fila.insertCell().append(nuevaCantidad(turno, "Bzdo", linea, parte));
         }
+
+        if (parte === "Cabeza") ponerTotal(fila, turno, "Bzdo", 2);
       }
 
-      desplazamiento.append(tablaLA);
-
-      const tablaLP = crearTabla("lp", "Litografía", ["Línea", ...partes]);
-
+      // Las LP continúan en la misma tabla. Total Lito abarca sus tres filas.
       for (const linea of lineasLP) {
-        const fila = crearFila(tablaLP, linea);
+        const fila = cuerpo.insertRow();
+        ponerEtiqueta(fila, linea);
+
         for (const parte of partes) {
-          crearCasilla(fila, turno, "Lito", linea, parte);
+          const celda = fila.insertCell();
+          celda.colSpan = 3;
+
+          const etiqueta = crear("label");
+          etiqueta.className = "campo-lp";
+          etiqueta.append(
+            crear("span", parte + ":"),
+            nuevaCantidad(turno, "Lito", linea, parte)
+          );
+          celda.append(etiqueta);
         }
+
+        if (linea === "LP-02") ponerTotal(fila, turno, "Lito", 3);
       }
 
-      lineas.append(desplazamiento, tablaLP);
-
-      const lateral = elemento("div");
-      lateral.className = "totales";
-      lateral.append(crearTotal(turno, "Bzdo"), crearTotal(turno, "Lito"));
-
-      contenido.append(lineas, lateral);
-      bloque.append(contenido);
-      contenedor.append(bloque);
+      seccion.append(tabla);
+      contenedor.append(seccion);
     }
 
     function cargarFecha() {
       aviso.textContent = "";
-      for (const c of casillas) {
-        c.input.disabled = !fecha.value;
-        c.input.value = "";
+
+      for (const campo of campos) {
+        campo.input.disabled = !fecha.value;
+        campo.input.value = "";
+
         if (!fecha.value) continue;
 
         try {
-          c.input.value = localStorage.getItem(clave(c)) || "";
+          campo.input.value = localStorage.getItem(clave(campo)) || "";
         } catch {
-          aviso.textContent = "El navegador no permite leer las cantidades guardadas.";
+          aviso.textContent =
+            "El navegador no permite recuperar las cantidades guardadas.";
         }
       }
 
-      for (const turno of ["M", "N", "O"]) {
-        actualizarTotal(turno, "Bzdo");
-        actualizarTotal(turno, "Lito");
+      for (const turno of turnos) {
+        recalcular(turno, "Bzdo");
+        recalcular(turno, "Lito");
       }
     }
 
-    fecha.value = fechaLocal();
-    for (const turno of ["M", "N", "O"]) crearTurno(turno);
+    fecha.value = fechaDeHoy();
+    for (const turno of turnos) crearTurno(turno);
 
     fecha.addEventListener("change", cargarFecha);
     cargarFecha();
